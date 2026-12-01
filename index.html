@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#181b18">
+  <meta name="description" content="郑健涛，AIGC 团队负责人。8 年产品经验，200+ AIGC 效果研发、5,000+ 小时 LoRA 训练、80+ 效果直接负责。影像效果、ComfyUI 工作流、内部提效 Agent 与产品作品集。">
+  <title>郑健涛 · AIGC 团队负责人 · 个人作品集</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/hair-3-output.webp" as="image">
+  <link rel="stylesheet" href="styles.css?v=3.4">
+  <script src="data.js?v=3.8" defer></script>
+  <script src="app.js?v=3.6" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="header-inner wrap">
+      <a href="#top" class="brand"><strong>郑健涛</strong><span>个人作品集</span></a>
+      <nav aria-label="页面导航"><a href="#effects">AI 效果</a><a href="#workflow">ComfyUI</a><a href="#agents">内部提效</a><a href="#products">产品经历</a></nav>
+      <a class="resume-link" href="https://pan.baidu.com/s/1LGT00N8-BYvqZ9FcEd0GWQ?pwd=rhse" target="_blank" rel="noopener noreferrer">下载简历 <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="reading-progress" aria-hidden="true"></div>
+  </header>
+  <main id="main">
+    <section class="intro wrap" id="top" aria-labelledby="name">
+      <div class="identity"><h1 id="name">郑健涛</h1><p class="role">AIGC 团队负责人</p><p class="location">8 年产品经验 / 广州</p></div>
+      <div class="intro-evidence">
+        <p class="team-line">带领 7 人团队，推动 AI 效果从预研到上线。</p>
+        <div class="metrics" aria-label="核心经历">
+          <div class="metric"><strong aria-label="200 以上"><span data-count="200" aria-hidden="true">200</span><span aria-hidden="true">+</span></strong><h2>AIGC 效果研发</h2><p>年内支持公司上线</p></div>
+          <div class="metric"><strong aria-label="5000 小时以上"><span data-count="5000" aria-hidden="true">5,000</span><span aria-hidden="true">+</span></strong><h2>LoRA 训练时长</h2><p>小时 · 累计训练经验</p></div>
+          <div class="metric"><strong aria-label="80 以上"><span data-count="80" aria-hidden="true">80</span><span aria-hidden="true">+</span></strong><h2>效果直接负责</h2><p>从效果验证到落地</p></div>
+        </div>
+        <div class="intro-foot"><span>精通 LoRA 训练与工作流搭建</span><span class="prettyup-support"><img src="assets/logo-prettyup.webp" width="34" height="34" alt="Prettyup Logo">支持 Prettyup AI 效果研发</span></div>
+      </div>
+    </section>
+
+    <section id="effects" class="section wrap" aria-labelledby="effects-title">
+      <span id="lab" class="anchor-alias" aria-hidden="true"></span>
+      <div class="section-heading"><h2 id="effects-title">精通AI效果设计</h2><p>累计 5,000+ 小时 LoRA 训练经验，持续打磨效果质量与稳定性。</p></div>
+      <div class="showcase" id="effect-showcase">
+        <div id="effect-tabs" class="tabs" role="tablist" aria-label="AI 效果项目"></div>
+        <div id="effect-panel" class="effect-panel" role="tabpanel" tabindex="0" aria-label="AI 效果展示">
+          <div class="effect-background" aria-hidden="true"></div>
+          <div class="effect-media" id="effect-media"></div>
+          <div class="stage-top"><h3 id="effect-name">画头发</h3><span id="effect-state" class="stage-label">生成效果</span></div>
+          <div class="effect-copy"><p id="effect-headline">一笔，长出新发丝。</p><span id="effect-description">在指定区域生成头发，保留人物与背景。</span></div>
+          <figure class="reference" id="effect-reference" hidden><div class="reference-image"><img alt="参考妆容"><i class="reference-scan" aria-hidden="true"></i></div><figcaption>参考妆容</figcaption></figure>
+          <svg class="makeup-transfer" id="makeup-transfer" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true" hidden><path d="M 890 180 C 790 180 800 270 665 270" pathLength="1"/><circle r="3" cx="890" cy="180"/></svg>
+          <div class="effect-sequence" id="effect-sequence" aria-label="效果展示步骤"></div>
+          <div class="scene-progress" aria-hidden="true"><i></i></div>
+        </div>
+      </div>
+      <noscript><figure class="static-fallback"><img src="assets/hair-3-output.webp" alt="画头发生成结果"><figcaption>画头发 · 生成结果</figcaption></figure><p class="quiet-note">开启 JavaScript 可查看全部项目与动画。</p></noscript>
+    </section>
+
+    <section id="workflow" class="section wrap" aria-labelledby="workflow-title">
+      <div class="section-heading"><h2 id="workflow-title">精通 ComfyUI 工作流搭建</h2><p>把效果拆成可复用的流程，让创意更快落地。</p></div>
+      <div class="showcase" id="workflow-showcase">
+        <div id="workflow-tabs" class="tabs" role="tablist" aria-label="ComfyUI 工作流"></div>
+        <div id="workflow-panel" class="workflow-panel" role="tabpanel" tabindex="0">
+          <div class="workflow-visual"><div class="workflow-canvas"><img id="workflow-image" src="assets/workflow-remove.webp" alt="一句话消除的 ComfyUI 工作流" width="1775" height="947" loading="lazy"><div class="workflow-focus" aria-hidden="true"></div></div><div class="workflow-caption"><span class="signal-dot" aria-hidden="true"></span><span id="workflow-phase">流程全貌</span></div></div>
+          <aside class="workflow-copy"><h3 id="workflow-name">一句话消除</h3><p id="workflow-description">输入照片与文字<br>定位需要修改的内容<br>生成与原图融合的结果</p><div class="workflow-role"><h4>我的工作</h4><ul><li>流程搭建</li><li>节点开发</li><li>效果验证</li></ul></div><p class="workflow-foot">流程与效果，同屏呈现。</p></aside>
+          <div class="scene-progress" aria-hidden="true"><i></i></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="agents" class="section wrap" aria-labelledby="agents-title">
+      <div class="section-heading agent-heading"><div><h2 id="agents-title">内部提效 Agent</h2><p>让重复的训练操作与结项整理，变成可复用的自动化流程。</p></div><div class="time-saved"><strong aria-label="5 小时"><span data-count="5" aria-hidden="true">5</span><span aria-hidden="true">h</span></strong><p>每人每周平均减少<br>重复工作量</p></div></div>
+      <div class="showcase" id="agent-showcase">
+        <div class="tabs" id="agent-tabs" role="tablist" aria-label="内部提效 Agent"></div>
+        <div class="agent-panel" id="agent-panel" role="tabpanel" tabindex="0">
+          <div class="agent-panel-heading"><h3 id="agent-name">自动挂载训练Agent</h3><span>关键步骤由用户确认</span></div>
+          <p class="flow-mobile-hint">左右滑动查看完整流程 <span aria-hidden="true">↔</span></p>
+          <div class="flow-scroll" tabindex="0" role="region" aria-label="横向 Agent 流程"><div id="agent-flow"></div></div>
+          <p class="agent-note" id="agent-note"></p>
+          <div class="scene-progress" aria-hidden="true"><i></i></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="products" class="section wrap" aria-labelledby="products-title">
+      <div class="section-heading"><h2 id="products-title">AI 应用与工具产品</h2><p>支持 Prettyup AI 效果研发，并负责多款工具产品从 0 到 1、迭代增长与订阅变现。</p></div>
+      <div class="products-grid">
+        <article class="product"><img src="assets/logo-prettyup.webp" width="72" height="72" alt="Prettyup Logo" loading="lazy"><h3>Prettyup</h3><strong>研发支持</strong><p>AI 效果</p><small>效果预研与落地</small></article>
+        <article class="product"><img src="assets/logo-storyart.webp" width="72" height="72" alt="StoryArt Logo" loading="lazy"><h3>StoryArt</h3><strong>5,000 万+</strong><p>累计下载</p><small>2,000 万+ / 年营收峰值</small></article>
+        <article class="product"><img src="assets/logo-highlight.webp" width="72" height="72" alt="Highlight Cover Logo" loading="lazy"><h3>Highlight Cover</h3><strong>500 万+</strong><p>累计下载</p><small>200 万+ / 年营收峰值</small></article>
+        <article class="product"><img src="assets/logo-storylab.webp" width="72" height="72" alt="StoryLab Logo" loading="lazy"><h3>StoryLab</h3><strong>500 万+</strong><p>累计下载</p><small>150 万+ / 年营收峰值</small></article>
+        <article class="product"><img src="assets/logo-filmmaker.webp" width="72" height="72" alt="Film Maker Pro Logo" loading="lazy"><h3>Film Maker Pro</h3><strong>300 万+</strong><p>累计下载</p><small>150 万+ / 年营收峰值</small></article>
+        <article class="product"><img src="assets/logo-unidream.webp" width="72" height="72" alt="Unidream Logo" loading="lazy"><h3>Unidream</h3><strong>AI 绘画</strong><p>应用产品</p><small>曾登顶「图形与设计」榜</small></article>
+      </div>
+      <p class="data-note">下载与营收数据为负责期间业绩；营收为人民币年度峰值。</p>
+    </section>
+    <footer class="wrap site-footer" id="contact">
+      <div class="experience-line"><p>广州光锥元信息科技有限公司 <span>2018.07—至今</span></p><p>广东外语外贸大学 · 本科 <span>2014—2018</span></p></div>
+      <div class="contact-line"><h2>一起聊聊 AI 产品。</h2><div><a href="tel:18826103357">188 2610 3357</a><a href="mailto:thefatrat1996@126.com">thefatrat1996@126.com</a></div><a href="#top" class="back-top" aria-label="回到顶部">↑</a></div>
+    </footer>
+  </main>
+</body>
+</html>
