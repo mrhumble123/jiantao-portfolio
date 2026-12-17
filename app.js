@@ -20,11 +20,29 @@
   const projects=window.PORTFOLIO_PROJECTS || [];
   const imageCache=new Map();
   function readyImage(src) {
-    if(!imageCache.has(src)) imageCache.set(src,new Promise(resolve=>{
-      const image=new Image();image.onload=()=>resolve(true);image.onerror=()=>resolve(false);image.src=src;
-      if(image.complete) resolve(image.naturalWidth>0);
-    }));
+    if(!imageCache.has(src)) {
+      const pending=new Promise(resolve=>{
+        const image=new Image();let settled=false;
+        const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);image.onload=image.onerror=null;resolve(ok);};
+        const timer=setTimeout(()=>finish(false),15000);
+        image.decoding='async';
+        image.onload=async()=>{
+          // Decode before committing a new scene, rather than blocking its first frame.
+          try{await image.decode();finish(true);}catch{finish(false);}
+        };
+        image.onerror=()=>finish(false);image.src=src;
+      });
+      imageCache.set(src,pending);
+      pending.then(ok=>{if(!ok&&imageCache.get(src)===pending)imageCache.delete(src);});
+    }
     return imageCache.get(src);
+  }
+  function setLoading(panel,loading,message=''){
+    panel.setAttribute('aria-busy',String(loading));
+    let status=$('.tab-status',panel);
+    if(!status){status=document.createElement('p');status.className='tab-status';status.setAttribute('role','status');panel.append(status);}
+    status.textContent=loading?'图片加载中…':message;
+    status.hidden=!loading&&!message;
   }
 
   // All movement is local to the section being read. No scroll trapping or pinned scenes.
@@ -108,11 +126,14 @@
   addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;lastTime=0;}else updateVisibility();});
 
-  function tabGroup(container,panel,items,select) {
+  function tabGroup(container,panel,items,select,preload=()=>{}) {
     const buttons=items.map((item,index)=>{
       const button=document.createElement('button');button.type='button';button.className='tab';
       button.id=`${container.id}-${index}`;button.textContent=item.name;button.setAttribute('role','tab');
       button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-selected',String(index===0));button.tabIndex=index===0?0:-1;
+      button.addEventListener('pointerenter',()=>preload(index));
+      button.addEventListener('focus',()=>preload(index));
+      button.addEventListener('pointerdown',()=>preload(index),{passive:true});
       button.addEventListener('click',()=>select(index,true));container.append(button);return button;
     });
     container.addEventListener('keydown',e=>{
@@ -141,24 +162,38 @@
     roots:['让发根，接上原本发色。','修复发根色差，让染发衔接更自然。'],
     magnet:['把风景，变成纪念。','将照片元素转化为立体冰箱贴风格。']
   };
-  let effectIndex=0,effectVersion=0,effectElements=null;
-  const sampleVisits=projects.map(()=>0);
+  let effectIndex=0,effectVersion=0,effectElements=null,effectRequested=null;
+  const effectSamples=projects.map(project=>project.samples[0]);
+  function preloadEffect(index){
+    const sample=effectSamples[index];
+    return Promise.all([sample.input,sample.output,sample.reference,sample.mask].filter(Boolean).map(readyImage));
+  }
   const effectPanel=$('#effect-panel');
-  const effectScene=register(effectPanel,3500,renderEffect,()=>selectEffect((effectIndex+1)%projects.length));
-  const setEffectTab=tabGroup($('#effect-tabs'),effectPanel,projects,selectEffect);
+  const effectScene=register(effectPanel,3500,renderEffect,()=>{},'repeat');
+  const setEffectTab=tabGroup($('#effect-tabs'),effectPanel,projects,selectEffect,preloadEffect);
   async function selectEffect(index,manual=false) {
-    const token=++effectVersion;
-    effectScene.ready=false;
+    if(manual&&(effectRequested===index||(effectRequested===null&&effectScene.ready&&effectIndex===index))){effectScene.manual=true;return;}
+    const token=++effectVersion;effectRequested=index;
+    effectScene.ready=false;setEffectTab(index);setLoading(effectPanel,true);
     const project=projects[index];if(!project)return;
-    const sample=project.samples[sampleVisits[index]%project.samples.length];
-    const assets=[sample.input,sample.output,...(sample.reference?[sample.reference]:[]),...(sample.mask?[sample.mask]:[])];
-    await Promise.all(assets.map(readyImage));
+    const sample=effectSamples[index];
+    const loaded=await preloadEffect(index);
     if(token!==effectVersion)return;
-    effectIndex=index;sampleVisits[index]++;
+    effectRequested=null;
+    if(loaded.some(ok=>!ok)){
+      setEffectTab(effectIndex);setLoading(effectPanel,false,'图片加载失败，请重试。');
+      effectScene.ready=!!effectElements;effectScene.manual=true;kick();return;
+    }
+    effectIndex=index;
     const media=$('#effect-media');media.style.setProperty('--photo-ratio',sample.width/sample.height);
     media.innerHTML=`<img class="effect-input" src="${sample.input}" alt="${project.name}输入原图">${sample.mask?`<img class="effect-local-output" src="${sample.output}" alt="" aria-hidden="true" style="mask-image:url('${sample.mask}');-webkit-mask-image:url('${sample.mask}')"><i class="generation-shimmer" aria-hidden="true" style="mask-image:url('${sample.mask}');-webkit-mask-image:url('${sample.mask}')"></i>`:''}<img class="effect-output" src="${sample.output}" alt="${project.name}生成结果">${sample.paths?`<svg class="mask-trace" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${sample.paths.map(path=>`<path d="${path}"/>`).join('')}</svg><i class="mask-brush" aria-hidden="true"></i>`:''}<i class="effect-wipe" aria-hidden="true"></i>`;
     const paths=$$('.mask-trace path',media).map(path=>{const length=path.getTotalLength();path.style.strokeDasharray=length;return {path,length};});
-    effectElements={output:$('.effect-output',media),local:$('.effect-local-output',media),shimmer:$('.generation-shimmer',media),trace:$('.mask-trace',media),brush:$('.mask-brush',media),paths,total:paths.reduce((s,p)=>s+p.length,0),wipe:$('.effect-wipe',media)};
+    effectElements={output:$('.effect-output',media),local:$('.effect-local-output',media),shimmer:$('.generation-shimmer',media),trace:$('.mask-trace',media),brush:$('.mask-brush',media),paths,total:paths.reduce((s,p)=>s+p.length,0),wipe:$('.effect-wipe',media),
+      reference:$('#effect-reference'),bridge:$('#makeup-transfer'),
+      state:$('#effect-state'),phases:[],phase:-1};
+    effectElements.scan=$('.reference-scan',effectElements.reference);
+    effectElements.bridgePath=$('path',effectElements.bridge);effectElements.dot=$('circle',effectElements.bridge);
+    effectElements.bridgeLength=effectElements.bridgePath.getTotalLength();
     $('.effect-background').style.backgroundImage=`url("${sample.output}")`;
     $('#effect-name').textContent=project.name;
     const copy=effectCopy[project.slug]||[project.title,project.description];
@@ -168,12 +203,10 @@
     $('#makeup-transfer').toggleAttribute('hidden',!sample.reference);
     const stages=project.slug==='hair'?['输入原图','绘制轨迹','局部生成']:project.slug==='makeup'?['输入原图','参考妆容','迁移结果']:['输入原图','效果生成','生成结果'];
     $('#effect-sequence').innerHTML=stages.map((s,i)=>`<span data-phase="${i}">${s}</span>`).join('<i aria-hidden="true">→</i>');
+    effectElements.phases=$$('#effect-sequence [data-phase]');
     effectPanel.dataset.project=project.slug;effectPanel.dataset.sample=sample.id;setEffectTab(index);
-    effectScene.ready=true;reset(effectScene);
+    setLoading(effectPanel,false);effectScene.ready=true;reset(effectScene,manual);
     if(reduced||!effectScene.visible)draw(effectScene,1);
-    const nextIndex=(index+1)%projects.length;
-    const next=projects[nextIndex].samples[sampleVisits[nextIndex]%projects[nextIndex].samples.length];
-    [next.input,next.output,next.reference,next.mask].filter(Boolean).forEach(readyImage);
     updateVisibility();
   }
   function renderEffect(t) {
@@ -187,25 +220,25 @@
     if(hair){
       const trace=clamp((t-.14)/.33);let remaining=e.total*trace,active=null;
       e.trace.style.opacity=(t<.12?0:1-ease((t-.49)/.18)).toFixed(3);
-      for(const item of e.paths){const amount=Math.max(0,Math.min(item.length,remaining));item.path.style.strokeDashoffset=item.length-amount;if(remaining>=0&&remaining<item.length)active={...item,amount};remaining-=item.length;}
+      for(const item of e.paths){const amount=Math.max(0,Math.min(item.length,remaining));const offset=item.length-amount;if(offset!==item.offset){item.path.style.strokeDashoffset=offset;item.offset=offset;}if(remaining>=0&&remaining<item.length)active={...item,amount};remaining-=item.length;}
       e.brush.style.opacity=t>.14&&t<.47&&active?'1':'0';
       if(active){const p=active.path.getPointAtLength(active.amount);e.brush.style.left=`${p.x/10}%`;e.brush.style.top=`${p.y/10}%`;}
       if(e.local){e.local.style.opacity=ease((t-.48)/.18);}
       if(e.shimmer){e.shimmer.style.opacity=t>.47&&t<.72?String(Math.sin(Math.PI*(t-.47)/.25)*.5):'0';e.shimmer.style.backgroundPosition=`${180-clamp((t-.47)/.25)*280}% 50%`;}
     }
     if(makeup){
-      const reference=$('#effect-reference'),read=ease((t-.12)/.12),transfer=clamp((t-.26)/.2);
+      const reference=e.reference,read=ease((t-.12)/.12),transfer=clamp((t-.26)/.2);
       reference.style.opacity=String(reduced?1:read);reference.style.transform=`translateY(${(1-read)*12}px) scale(${.94+read*.06})`;
       reference.classList.toggle('is-reading',t>.18&&t<.44);
-      $('.reference-scan',reference).style.top=`${clamp((t-.18)/.24)*100}%`;
-      const bridge=$('#makeup-transfer');bridge.style.opacity=t>.25&&t<.5?String(Math.min(1,transfer*4)*(1-ease((t-.43)/.07))):'0';
-      $('path',bridge).style.strokeDashoffset=String(1-transfer);
-      const path=$('path',bridge),dot=$('circle',bridge),point=path.getPointAtLength(path.getTotalLength()*transfer);dot.setAttribute('cx',point.x);dot.setAttribute('cy',point.y);
+      e.scan.style.top=`${clamp((t-.18)/.24)*100}%`;
+      const bridge=e.bridge;bridge.style.opacity=t>.25&&t<.5?String(Math.min(1,transfer*4)*(1-ease((t-.43)/.07))):'0';
+      e.bridgePath.style.strokeDashoffset=String(1-transfer);
+      const dot=e.dot,point=e.bridgePath.getPointAtLength(e.bridgeLength*transfer);dot.setAttribute('cx',point.x);dot.setAttribute('cy',point.y);
     }
     const state=t<.14?'原图':hair&&t<.48?'绘制轨迹':hair&&t<.8?'局部生成':makeup&&t<.43?'读取参考妆容':reveal<.99?'效果生成':'生成效果';
-    if($('#effect-state').textContent!==state)$('#effect-state').textContent=state;
+    if(e.state.textContent!==state)e.state.textContent=state;
     const phase=t<.14?0:hair?(t<.48?1:2):makeup?(t<.43?1:2):(reveal<.99?1:2);
-    $$('#effect-sequence [data-phase]').forEach(el=>el.classList.toggle('is-current',Number(el.dataset.phase)===phase));
+    if(e.phase!==phase){e.phase=phase;e.phases.forEach(el=>el.classList.toggle('is-current',Number(el.dataset.phase)===phase));}
   }
 
   const workflows=[
@@ -213,17 +246,23 @@
     {name:'发型迁移',image:'assets/workflow-hair.webp',ratio:1526/1170,description:['输入人物与参考发型','搭建发型迁移流程','对比并验证生成结果'],focus:[[2,2,57,40],[3,43,89,28],[4,72,91,26]],phases:['人物与参考输入','工作流编排','结果对比']},
     {name:'衣服反重力',image:'assets/workflow-gravity.webp',ratio:1802/1092,description:['输入原始人物照片','调整衣物形态与动势','检查细节与人物保留'],focus:[[2,3,94,43],[3,53,44,44],[48,53,48,44]],phases:['输入与参数','生成流程','效果验证']}
   ];
-  let workflowIndex=0,workflowVersion=0;
+  let workflowIndex=0,workflowVersion=0,workflowRequested=null;
   const workflowPanel=$('#workflow-panel');
   const workflowScene=register(workflowPanel,3500,renderWorkflow,()=>selectWorkflow((workflowIndex+1)%workflows.length));
-  const setWorkflowTab=tabGroup($('#workflow-tabs'),workflowPanel,workflows,selectWorkflow);
+  const setWorkflowTab=tabGroup($('#workflow-tabs'),workflowPanel,workflows,selectWorkflow,index=>readyImage(workflows[index].image));
   async function selectWorkflow(index,manual=false){
-    const token=++workflowVersion;workflowScene.ready=false;const w=workflows[index];await readyImage(w.image);if(token!==workflowVersion)return;
+    if(manual&&(workflowRequested===index||(workflowRequested===null&&workflowScene.ready&&workflowIndex===index))){workflowScene.manual=true;return;}
+    const token=++workflowVersion;workflowRequested=index;workflowScene.ready=false;
+    setWorkflowTab(index);setLoading(workflowPanel,true);
+    const w=workflows[index],loaded=await readyImage(w.image);if(token!==workflowVersion)return;
+    workflowRequested=null;
+    if(!loaded){setLoading(workflowPanel,false,'图片加载失败，请重试。');setWorkflowTab(workflowIndex);workflowScene.ready=true;workflowScene.manual=true;kick();return;}
     workflowIndex=index;$('#workflow-image').src=w.image;$('#workflow-image').alt=`${w.name}的真实 ComfyUI 工作流截图`;
     $('.workflow-canvas').style.setProperty('--workflow-ratio',w.ratio);
     fitWorkflow();
     $('#workflow-name').textContent=w.name;$('#workflow-description').replaceChildren(...w.description.flatMap((s,i)=>i?[document.createElement('br'),document.createTextNode(s)]:[document.createTextNode(s)]));
-    workflowPanel.dataset.project=String(index);setWorkflowTab(index);workflowScene.ready=true;reset(workflowScene);
+    workflowPanel.dataset.project=String(index);setWorkflowTab(index);setLoading(workflowPanel,false);workflowScene.ready=true;reset(workflowScene,manual);
+    renderWorkflow();
     readyImage(workflows[(index+1)%workflows.length].image);
     if(reduced||!workflowScene.visible)draw(workflowScene,1);updateVisibility();
   }
@@ -257,12 +296,13 @@
   const agentScene=register(agentPanel,3500,renderAgent,()=>selectAgent((agentIndex+1)%agents.length));
   const setAgentTab=tabGroup($('#agent-tabs'),agentPanel,agents,selectAgent);
   function selectAgent(index,manual=false){
+    if(manual&&agentScene.ready&&agentIndex===index){agentScene.manual=true;return;}
     agentIndex=index;agentStep=-1;
     $('#agent-name').textContent=agents[index].name;
     $('#agent-flow').innerHTML=index===0?`<div class="flow training-flow">${trainingSteps.map(stepMarkup).join('')}</div>`:
       `<div class="flow closing-flow">${closingSteps.map(stepMarkup).join('')}<div class="decision" data-step="3"><span>需要后端<br>需求吗？</span></div><div class="flow-outcomes"><span class="branch-arrows" aria-hidden="true"><i>→</i><i>→</i></span><article class="flow-outcome" data-step="4"><small>暂不需要</small><h4>本次整理完成</h4></article><article class="flow-outcome" data-step="4"><small>需要后端需求</small><p>生成并校对飞书需求文档</p><p>返回飞书文档链接</p></article></div></div>`;
     $('#agent-note').textContent=index===0?'验证可按需跳过；素材修正、任务提交与产物保存保留确认步骤。':'沿用已确认的结项材料；仅在明确需要时生成后端需求文档。';
-    $('.flow-scroll').scrollLeft=0;agentScene.userPanning=false;agentPanel.dataset.project=String(index);setAgentTab(index);agentScene.ready=true;reset(agentScene);
+    $('.flow-scroll').scrollLeft=0;agentScene.userPanning=false;agentPanel.dataset.project=String(index);setAgentTab(index);agentScene.ready=true;reset(agentScene,manual);
     if(reduced||!agentScene.visible)draw(agentScene,1);updateVisibility();
   }
   function renderAgent(t){
